@@ -1,0 +1,279 @@
+<!--
+Vtuning - Enkel e-handels-sida för mopeddelar
+Enkel single-file HTML/CSS/JS för demo: produktlista, sökning, filter, lägg till produkt (client-side/localStorage)
+Språk: Svenska
+Användning: Kopiera filen och spara som vtuning.html, öppna i webbläsaren.
+-->
+
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vtuning — Mopeddelar & Tillbehör</title>
+  <meta name="description" content="Vtuning — Köp och sälj mopeddelar. Enkelt och tryggt för entusiaster.">
+  <style>
+    :root{
+      --bg:#0f1724; /* mörk bakgrund */
+      --card:#0b1220;
+      --accent:#ff6b00; /* accentfärg */
+      --muted:#9aa5b1;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      --max-width:1100px;
+      --shadow: 0 6px 18px rgba(2,6,23,0.6);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#071025 0%, #071827 60%); color:#e6eef3; -webkit-font-smoothing:antialiased;
+      padding:32px; display:flex; justify-content:center;
+    }
+    .wrap{width:100%; max-width:var(--max-width)}
+
+    header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ff9c42);display:flex;align-items:center;justify-content:center;color:#08101b;font-weight:700;font-size:20px;box-shadow:var(--shadow)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:12px;align-items:center}
+    .search{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:10px 12px;border-radius:10px;min-width:220px;display:flex;gap:8px;align-items:center}
+    .search input{background:transparent;border:0;outline:none;color:inherit;width:180px}
+    .btn{background:var(--accent);color:#07101a;padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:600}
+
+    main{display:grid;grid-template-columns:320px 1fr; gap:20px;align-items:start}
+    aside{position:sticky;top:32px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .filter h3{margin:0 0 8px 0}
+    .categories button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+    .categories button.active{background:rgba(255,255,255,0.03);color:var(--accent)}
+
+    .catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card{background:var(--card);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+    .thumb{height:150px;border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); display:flex; align-items:center; justify-content:center; font-weight:700;color:var(--muted)}
+    .product-title{font-weight:700;margin:0;font-size:15px}
+    .price{font-weight:800;color:var(--accent)}
+    .meta{color:var(--muted);font-size:13px}
+    .card .actions{margin-top:auto;display:flex;gap:8px}
+    .pill{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02);font-size:12px}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Add product form */
+    .add-form{display:flex;flex-direction:column;gap:8px}
+    .add-form input,.add-form textarea{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:inherit}
+
+    /* Responsive */
+    @media(max-width:980px){main{grid-template-columns:1fr} aside{order:2} .catalog{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:560px){.catalog{grid-template-columns:1fr} .search input{width:110px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">VT</div>
+        <div>
+          <h1>Vtuning</h1>
+          <p class="lead">Mopeddelar & tillbehör — köp och sälj enkelt</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="search" role="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" opacity="0.6"/></svg>
+          <input id="searchInput" placeholder="Sök delar, t.ex. variator" aria-label="Sök" />
+        </div>
+        <button class="btn" id="addToggle">+ Lägg till</button>
+        <button class="btn secondary" id="clearBtn">Rensa demo</button>
+      </div>
+    </header>
+
+    <main>
+      <aside>
+        <div class="filter">
+          <h3>Kategorier</h3>
+          <div class="categories" id="categories"></div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.02);margin:12px 0">
+
+        <div class="filter">
+          <h3>Sortera</h3>
+          <select id="sortSelect" style="width:100%;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit">
+            <option value="new">Nyast</option>
+            <option value="price-asc">Pris: Lågt → Högt</option>
+            <option value="price-desc">Pris: Högt → Lågt</option>
+          </select>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.02);margin:12px 0">
+
+        <div class="filter">
+          <h3>Skapa annons</h3>
+          <form id="addForm" class="add-form" onsubmit="return false">
+            <input id="pTitle" placeholder="Titel (t.ex. Variator, Polini)">
+            <input id="pCategory" placeholder="Kategori (t.ex. motor, kaross)">
+            <input id="pPrice" type="number" placeholder="Pris (SEK)">
+            <textarea id="pDesc" rows="3" placeholder="Beskrivning"></textarea>
+            <input id="pImage" placeholder="Bild-URL (valfritt)">
+            <button class="btn" id="addProductBtn">Publicera</button>
+          </form>
+        </div>
+      </aside>
+
+      <section>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Alla produkter</h2>
+          <div class="meta" id="count">0 produkter</div>
+        </div>
+
+        <div class="catalog" id="catalog"></div>
+
+        <footer>
+          <p>Demo-sida skapad för Vtuning — inga riktiga köp. Vill du ha betalningsintegration eller inskickningsmoderering? Säg till!</p>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <template id="cardTpl">
+    <article class="card">
+      <div class="thumb"></div>
+      <div>
+        <h3 class="product-title"></h3>
+        <div class="meta"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="price"></div>
+        <div class="pill"></div>
+      </div>
+      <div class="actions">
+        <button class="btn small buyBtn">Köp / PM</button>
+        <button class="btn secondary small shareBtn">Dela</button>
+      </div>
+    </article>
+  </template>
+
+  <script>
+    // Demo-data
+    const demoProducts = [
+      {id:1,title:"Variator komplett - Polini",category:"motor",price:1299,desc:"Nyskick, passar de flesta 50cc",img:"https://images.unsplash.com/photo-1602524208185-1c3e2bb8a3f6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=1"},
+      {id:2,title:"Avgassystem sport",category:"avgassystem",price:899,desc:"Sportavgassystem för bättre ljud och effekt",img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=2"},
+      {id:3,title:"Kedja 428",category:"drivning",price:249,desc:"Robust kedja 428, 120 länkar",img:"https://images.unsplash.com/photo-1600267166063-46a6f8b1b8d6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3"},
+      {id:4,title:"Bromsok fram",category:"broms",price:499,desc:"Begagnat men fungerar bra",img:"https://images.unsplash.com/photo-1545239351-1141bd82e8a6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=4"},
+      {id:5,title:"Kick start",category:"el/starting",price:199,desc:"Kick start arm för moped",img:""}
+    ];
+
+    // State
+    let products = JSON.parse(localStorage.getItem('vt_products')||'null') || demoProducts;
+    let currentCategory = 'alla';
+
+    // Elements
+    const catalog = document.getElementById('catalog');
+    const cardTpl = document.getElementById('cardTpl');
+    const categoriesWrap = document.getElementById('categories');
+    const searchInput = document.getElementById('searchInput');
+    const countEl = document.getElementById('count');
+    const sortSelect = document.getElementById('sortSelect');
+
+    function save(){ localStorage.setItem('vt_products', JSON.stringify(products)); }
+
+    function renderCategories(){
+      const cats = ['alla', ...new Set(products.map(p=>p.category||'övrigt'))];
+      categoriesWrap.innerHTML = '';
+      cats.forEach(c=>{
+        const btn = document.createElement('button'); btn.textContent = c.charAt(0).toUpperCase()+c.slice(1);
+        btn.classList.toggle('active', c===currentCategory);
+        btn.addEventListener('click', ()=>{ currentCategory = c; render(); });
+        categoriesWrap.appendChild(btn);
+      })
+    }
+
+    function formatPrice(p){ return p? (p + ' kr') : 'Gratis'}
+
+    function render(){
+      // filter
+      const q = searchInput.value.trim().toLowerCase();
+      let list = products.filter(p=>{
+        if(currentCategory!=='alla' && (p.category||'övrigt')!==currentCategory) return false;
+        if(!q) return true;
+        return (p.title + ' ' + (p.desc||'')).toLowerCase().includes(q);
+      });
+
+      // sort
+      const sort = sortSelect.value;
+      if(sort==='price-asc') list.sort((a,b)=> (a.price||0)-(b.price||0));
+      if(sort==='price-desc') list.sort((a,b)=> (b.price||0)-(a.price||0));
+      if(sort==='new') list.sort((a,b)=> (b.id||0)-(a.id||0));
+
+      catalog.innerHTML = '';
+      list.forEach(p=>{
+        const el = cardTpl.content.cloneNode(true);
+        const card = el.querySelector('.card');
+        const thumb = el.querySelector('.thumb');
+        const title = el.querySelector('.product-title');
+        const meta = el.querySelector('.meta');
+        const price = el.querySelector('.price');
+        const pill = el.querySelector('.pill');
+        const buy = el.querySelector('.buyBtn');
+        const share = el.querySelector('.shareBtn');
+
+        if(p.img) thumb.style.backgroundImage = `url(${p.img})`, thumb.style.backgroundSize='cover', thumb.style.backgroundPosition='center';
+        else thumb.textContent = p.title.split(' ')[0];
+        title.textContent = p.title;
+        meta.textContent = p.desc || '';
+        price.textContent = formatPrice(p.price);
+        pill.textContent = (p.category||'övrigt').toUpperCase();
+
+        buy.addEventListener('click', ()=>{ alert('Intresserad av: ' + p.title + '\nKontakta säljaren via PM eller e-post (demo).'); });
+        share.addEventListener('click', ()=>{ navigator.clipboard?.writeText(location.href + '#p' + p.id).then(()=>alert('Länk kopierad!'));});
+
+        catalog.appendChild(el);
+      });
+
+      countEl.textContent = list.length + (list.length===1? ' produkt' : ' produkter');
+      renderCategories();
+    }
+
+    // Form logic
+    const addToggle = document.getElementById('addToggle');
+    const addForm = document.getElementById('addForm');
+    const addBtn = document.getElementById('addProductBtn');
+
+    addToggle.addEventListener('click', ()=>{
+      // scroll to form
+      document.querySelector('aside').scrollIntoView({behavior:'smooth'});
+      document.getElementById('pTitle').focus();
+    });
+
+    addBtn.addEventListener('click', ()=>{
+      const title = document.getElementById('pTitle').value.trim();
+      const category = document.getElementById('pCategory').value.trim() || 'övrigt';
+      const price = Number(document.getElementById('pPrice').value) || 0;
+      const desc = document.getElementById('pDesc').value.trim();
+      const img = document.getElementById('pImage').value.trim();
+      if(!title){ alert('Skriv en titel för produkten'); return; }
+      const newProd = {id: Date.now(), title, category, price, desc, img};
+      products.unshift(newProd);
+      save(); render();
+      addForm.reset();
+      alert('Produkten publicerades i demo (localStorage).');
+    });
+
+    // Search/sort
+    searchInput.addEventListener('input', render);
+    sortSelect.addEventListener('change', render);
+
+    // Rensa demo
+    document.getElementById('clearBtn').addEventListener('click', ()=>{
+      if(confirm('Återställ demo-data?')){ localStorage.removeItem('vt_products'); products = demoProducts.slice(); save(); render(); }
+    });
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
